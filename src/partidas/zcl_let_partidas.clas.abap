@@ -4,8 +4,6 @@ class ZCL_LET_PARTIDAS definition
 
 public section.
 
-  types TY_ABERTOS type STANDARD TABLE OF BSIK WITH EMPTY KEY .
-
   constants C_SEM_DADOS type STRING value 'NENHUMA PARTIDA EM ABERTO' ##NO_TEXT.
 
   events SEM_PARTIDAS
@@ -19,7 +17,7 @@ public section.
       ZCX_LET_EMPRESA .
   methods GET_ABERTOS
     returning
-      value(RT_ABERTOS) type ZCL_LET_PARTIDAS=>TY_ABERTOS .
+      value(RT_ABERTOS) type ZLET_TT_ABERTOS .
   methods GET_MOEDA
     returning
       value(R_WAERS) type WAERS .

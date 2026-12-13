@@ -7,53 +7,66 @@ REPORT Z_LETICIA.
 
 PARAMETERS p_bukrs TYPE bukrs OBLIGATORY DEFAULT '1710'.
 
-START-OF-SELECTION.
+
+CLASS lcl_ouvinte DEFINITION.
+  PUBLIC SECTION.
+    METHODS on_sem_partidas
+      FOR EVENT sem_partidas OF zcl_let_partidas
+      IMPORTING e_bukrs.
+ENDCLASS.
+
+CLASS lcl_ouvinte IMPLEMENTATION.
+  METHOD on_sem_partidas.
+    MESSAGE |{ zcl_let_partidas=>c_sem_dados } - empresa { e_bukrs }|
+            TYPE 'S' DISPLAY LIKE 'W'.
+  ENDMETHOD.
+ENDCLASS.
 
 
-  SELECT SINGLE waers
-    FROM t001
+AT SELECTION-SCREEN ON p_bukrs.
+
+  SELECT SINGLE bukrs FROM t001
     WHERE bukrs = @p_bukrs
-    INTO @DATA(lv_moeda).
+    INTO @DATA(lv_bukrs).
 
   IF sy-subrc <> 0.
-    WRITE: / 'Empresa', p_bukrs, 'nao encontrada na T001.'.
-    RETURN.
+    MESSAGE |Empresa { p_bukrs } nao existe na T001| TYPE 'E'.
   ENDIF.
 
-  SELECT lifnr, belnr, gjahr, budat, shkzg, dmbtr, wrbtr, waers
-    FROM bsik_view
-    WHERE bukrs = @p_bukrs
-    ORDER BY lifnr, belnr
-    INTO TABLE @DATA(lt_abertos).
+
+START-OF-SELECTION.
+
+  DATA lo_partidas TYPE REF TO zcl_let_partidas.
+
+  TRY.
+      lo_partidas = NEW zcl_let_partidas( p_bukrs ).
+    CATCH zcx_let_empresa.
+      MESSAGE |Empresa { p_bukrs } nao existe na T001|
+              TYPE 'S' DISPLAY LIKE 'E'.
+      RETURN.
+  ENDTRY.
+
+  DATA(lo_ouvinte) = NEW lcl_ouvinte( ).
+  SET HANDLER lo_ouvinte->on_sem_partidas FOR lo_partidas.
+
+  DATA(lt_abertos) = lo_partidas->get_abertos( ).
 
   IF lt_abertos IS INITIAL.
-    WRITE: / 'Nenhuma partida em aberto para a empresa', p_bukrs.
     RETURN.
   ENDIF.
 
-  WRITE: /  'Partidas em aberto de fornecedores'.
-  WRITE: /  'Empresa:', p_bukrs, '    Moeda interna:', lv_moeda,
-         /  'Itens encontrados:', lines( lt_abertos ).
-  ULINE.
+  TRY.
+      cl_salv_table=>factory(
+        IMPORTING r_salv_table = DATA(lo_alv)
+        CHANGING  t_table      = lt_abertos ).
 
-  WRITE: /1(10)  'Fornecedor',
-         13(10)  'Documento',
-         25(4)   'Ano',
-         31(10)  'Lancamento',
-         43(3)   'D/C',
-         50(13)  'Montante MI',
-         70(13)  'Montante doc'.
-  ULINE.
+      lo_alv->get_functions( )->set_all( ).
+      lo_alv->get_columns( )->set_optimize( ).
+      lo_alv->get_display_settings( )->set_list_header(
+        |Empresa { p_bukrs } - moeda { lo_partidas->get_moeda( ) }| ).
 
-  LOOP AT lt_abertos INTO DATA(ls_item).
-    WRITE: /1(10)  ls_item-lifnr,
-           13(10)  ls_item-belnr,
-           25(4)   ls_item-gjahr,
-           31(10)  ls_item-budat,
-           43(3)   ls_item-shkzg,
-           50      ls_item-dmbtr CURRENCY lv_moeda,
-           70      ls_item-wrbtr CURRENCY ls_item-waers.
-  ENDLOOP.
+      lo_alv->display( ).
 
-  ULINE.
-  WRITE: / 'S = debito   H = credito'.
+    CATCH cx_salv_msg INTO DATA(lx_alv).
+      MESSAGE lx_alv->get_text( ) TYPE 'E'.
+  ENDTRY.
