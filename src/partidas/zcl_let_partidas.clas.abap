@@ -10,12 +10,18 @@ public section.
     exporting
       value(E_BUKRS) type BUKRS .
 
+  methods MARCAR_CONFERIDO
+    importing
+      !I_BELNR type BELNR_D
+      !I_GJAHR type GJAHR .
   methods CONSTRUCTOR
     importing
       !I_BUKRS type BUKRS
     raising
       ZCX_LET_EMPRESA .
   methods GET_ABERTOS
+    importing
+      !I_SO_PENDENTES type ABAP_BOOL default ABAP_FALSE
     returning
       value(RT_ABERTOS) type ZLET_TT_ABERTOS .
   methods GET_MOEDA
@@ -57,11 +63,34 @@ ENDMETHOD.
 
 METHOD get_abertos.
 
-  SELECT *
-    FROM bsik_view
-    WHERE bukrs = @mv_bukrs
-    ORDER BY lifnr, belnr
+  SELECT b~bukrs,
+         b~lifnr,
+         b~belnr,
+         b~gjahr,
+         b~buzei,
+         b~blart,
+         b~budat,
+         b~bldat,
+         b~wrbtr,
+         b~waers,
+         b~zfbdt,
+         b~sgtxt,
+         c~status,
+         c~responsavel,
+         c~data_conf
+    FROM bsik_view AS b
+    LEFT OUTER JOIN zlet_controle AS c
+      ON  c~bukrs = b~bukrs
+      AND c~belnr = b~belnr
+      AND c~gjahr = b~gjahr
+    WHERE b~bukrs = @mv_bukrs
+    ORDER BY b~lifnr, b~belnr
     INTO CORRESPONDING FIELDS OF TABLE @rt_abertos.
+
+
+  IF i_so_pendentes = abap_true.
+    DELETE rt_abertos WHERE status = 'C'.
+  ENDIF.
 
   IF rt_abertos IS INITIAL.
     RAISE EVENT sem_partidas EXPORTING e_bukrs = mv_bukrs.
@@ -77,5 +106,23 @@ ENDMETHOD.
 
  METHOD get_moeda.
   r_waers = mv_moeda.
+ENDMETHOD.
+
+
+METHOD marcar_conferido.
+
+  DATA ls_controle TYPE zlet_controle.
+
+  ls_controle-bukrs       = mv_bukrs.
+  ls_controle-belnr       = i_belnr.
+  ls_controle-gjahr       = i_gjahr.
+  ls_controle-status      = 'C'.
+  ls_controle-responsavel = sy-uname.
+  ls_controle-data_conf   = sy-datum.
+  ls_controle-hora_conf   = sy-uzeit.
+
+  MODIFY zlet_controle FROM @ls_controle.
+  COMMIT WORK.
+
 ENDMETHOD.
 ENDCLASS.
