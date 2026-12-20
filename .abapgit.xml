@@ -5,6 +5,10 @@
    <MASTER_LANGUAGE>P</MASTER_LANGUAGE>
    <STARTING_FOLDER>/src/</STARTING_FOLDER>
    <FOLDER_LOGIC>MIXED</FOLDER_LOGIC>
+   <IGNORE>
+    <item>/src/partidas/README.md</item>
+    <item>/src/carga_po/README.md</item>
+   </IGNORE>
   </DATA>
  </asx:values>
 </asx:abap>
