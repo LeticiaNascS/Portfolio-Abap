@@ -66,9 +66,3 @@ A chave é empresa, documento e exercício. Documento sozinho não identifica um
 ## Transações utilizadas
 
 SE11, SE24, SE38, SE21, SE03, SE09, SE16, FB03
-
-## O que ficou de fora
-
-- Reversão da conferência. Hoje o status só vai de pendente para conferido.
-- Uso do campo `OBSERV`. A tabela já o tem, mas ainda não há tela para preenchê-lo.
-- Seleção por intervalo de empresas. A tela aceita uma empresa por vez.
